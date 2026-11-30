@@ -6,10 +6,6 @@ import appError from "../utils/appError.js";
 export const createProductDraft = async (productData) => {
   const aiContent = await generateProductDescription(productData);
 
-  // if (!aiContent || typeof aiContent !== "string") {
-  //   throw new appError("Failed to generate product description", 502);
-  // }
-
   const product = await Product.create({
     ...productData,
     ...aiContent,
@@ -49,7 +45,9 @@ export const getProducts = async ({
   category,
   search,
 }) => {
-  const filter = {};
+  const filter = {
+    isDeleted: { $ne: true },
+  };
 
   if (status) {
     filter.status = status;
@@ -93,7 +91,10 @@ export const getProducts = async ({
 };
 
 export const updateProduct = async (productId, updateData) => {
-  const product = await Product.findById(productId);
+  const product = await Product.findOne({
+    _id: productId,
+    isDeleted: { $ne: true },
+  });
 
   if (!product) {
     throw new appError("Product not found", 404);
@@ -119,7 +120,10 @@ export const updateProduct = async (productId, updateData) => {
 };
 
 export const getProductById = async (productId) => {
-  const product = await Product.findById(productId);
+  const product = await Product.findOne({
+    _id: productId,
+    isDeleted: { $ne: true },
+  });
   if (!product) {
     throw new appError("product not found", 404);
   }
@@ -127,13 +131,19 @@ export const getProductById = async (productId) => {
 };
 
 export const deleteProduct = async (productId) => {
-  const product = await Product.findById(productId);
+  const product = await Product.findOne({
+    _id: productId,
+    isDeleted: { $ne: true },
+  });
 
   if (!product) {
     throw new appError("Product not found", 404);
   }
 
-  await product.deleteOne();
+  product.isDeleted = true;
+  product.deletedAt = new Date();
+
+  await product.save();
 
   return product;
 };

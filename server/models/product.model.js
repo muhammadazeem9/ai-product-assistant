@@ -92,6 +92,17 @@ const productSchema = new mongoose.Schema(
       enum: ["draft", "approved", "rejected"],
       default: "draft",
     },
+
+    isDeleted: {
+      type: Boolean,
+      default: false,
+      select: false,
+    },
+    deletedAt: {
+      type: Date,
+      default: null,
+      select: false,
+    },
   },
   {
     timestamps: true,
