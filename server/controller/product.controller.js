@@ -12,6 +12,7 @@ import {
   deleteProduct,
 } from "../services/product.service.js";
 import asyncHandler from "../utils/asyncHandler.js";
+import AppError from "../utils/appError.js";
 import { updateProduct as updateProductService } from "../services/product.service.js";
 
 export const products = asyncHandler(async (req, res) => {
