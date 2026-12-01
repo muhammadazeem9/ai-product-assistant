@@ -1,4 +1,5 @@
 import { Navigate, Route, Routes } from "react-router-dom";
+
 import DashboardLayout from "./layouts/dashboardLayout";
 import DashboardPage from "./pages/dashboard/dashboardPage";
 import ProductsPage from "./pages/products/productPage";
@@ -9,14 +10,19 @@ import HistoryPage from "./pages/history/historyPage";
 import SettingsPage from "./pages/settings/settingsPage";
 import LoginPage from "./pages/auth/loginPage";
 
+import ProtectedRoute from "./components/auth/ProtectedRoute";
+
 function App() {
   return (
-    <>
-      <Routes>
-        <Route path="/login" element={<LoginPage />} />
+    <Routes>
+      {/* Public route */}
+      <Route path="/login" element={<LoginPage />} />
 
+      {/* Protected routes */}
+      <Route element={<ProtectedRoute />}>
         <Route element={<DashboardLayout />}>
           <Route path="/" element={<Navigate to="/dashboard" replace />} />
+
           <Route path="/dashboard" element={<DashboardPage />} />
           <Route path="/products" element={<ProductsPage />} />
           <Route path="/generate-product" element={<GenerateProductPage />} />
@@ -25,10 +31,11 @@ function App() {
           <Route path="/history" element={<HistoryPage />} />
           <Route path="/settings" element={<SettingsPage />} />
         </Route>
+      </Route>
 
-        <Route path="*" element={<Navigate to="/dashboard" replace />} />
-      </Routes>
-    </>
+      {/* Unknown routes */}
+      <Route path="*" element={<Navigate to="/dashboard" replace />} />
+    </Routes>
   );
 }
 
