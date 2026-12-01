@@ -7,7 +7,7 @@ import {
 } from "react";
 
 type Theme = "light" | "dark";
-type Accent = "blue" | "violet" | "emerald" | "indigo";
+type Accent = "blue" | "purple" | "emerald" | "rose";
 
 type ThemeContextType = {
   theme: Theme;
@@ -31,7 +31,7 @@ export function ThemeProvider({ children }: ThemeProviderProps) {
   const [accent, setAccentState] = useState<Accent>(() => {
     const savedAccent = localStorage.getItem("app-accent");
 
-    const validAccents: Accent[] = ["blue", "violet", "emerald", "indigo"];
+    const validAccents: Accent[] = ["blue", "purple", "emerald", "rose"];
 
     return validAccents.includes(savedAccent as Accent)
       ? (savedAccent as Accent)

@@ -27,22 +27,22 @@ function DashboardLayout() {
 
   const accents = [
     { name: "Blue", value: "blue", color: "#2563eb" },
-    { name: "Violet", value: "violet", color: "#7c3aed" },
+    { name: "Purple", value: "purple", color: "#9333ea" },
     { name: "Emerald", value: "emerald", color: "#059669" },
-    { name: "Indigo", value: "indigo", color: "#4f46e5" },
+    { name: "Rose", value: "rose", color: "#e11d48" },
   ] as const;
 
   return (
-    <div className="min-h-screen bg-slate-50 text-slate-900">
-      <aside className="fixed inset-y-0 left-0 z-40 flex w-64 flex-col border-r border-slate-200 bg-white">
-        <div className="flex h-16 items-center border-b border-slate-200 px-6">
+    <div className="min-h-screen bg-app-bg text-app-text">
+      <aside className="fixed inset-y-0 left-0 z-40 flex w-64 flex-col border-r border-app-border bg-surface">
+        <div className="flex h-16 items-center border-b border-app-border px-6">
           <h1 className="text-xl font-bold tracking-tight">
-            AI<span className="text-blue-600">Pilot</span>
+            AI<span className="text-accent">Pilot</span>
           </h1>
         </div>
 
         <div className="flex-1 px-4 py-6">
-          <p className="mb-4 px-3 text-xs font-semibold uppercase tracking-wider text-slate-400">
+          <p className="mb-4 px-3 text-xs font-semibold uppercase tracking-wider text-app-muted">
             Workspace
           </p>
 
@@ -57,8 +57,8 @@ function DashboardLayout() {
                   className={({ isActive }) =>
                     `flex items-center gap-3 rounded-lg px-3 py-2.5 text-sm font-medium transition ${
                       isActive
-                        ? "bg-blue-50 text-blue-700"
-                        : "text-slate-600 hover:bg-slate-100 hover:text-slate-900"
+                        ? "bg-accent-soft text-accent"
+                        : "text-app-muted hover:bg-surface-muted hover:text-app-text"
                     }`
                   }
                 >
@@ -70,8 +70,8 @@ function DashboardLayout() {
           </nav>
         </div>
 
-        <div className="border-t border-slate-200 p-4">
-          <button className="flex w-full items-center gap-3 rounded-lg px-3 py-2.5 text-sm text-slate-600 hover:bg-slate-100">
+        <div className="border-t border-app-border p-4">
+          <button className="flex w-full items-center gap-3 rounded-lg px-3 py-2.5 text-sm text-app-muted hover:bg-surface-muted">
             <FiLogOut size={18} />
             Sign out
           </button>
@@ -81,25 +81,37 @@ function DashboardLayout() {
       <div className="ml-64 min-h-screen">
         <header className="sticky top-0 z-30 flex h-16 items-center justify-end gap-5 border-b border-app-border bg-surface px-8">
           {/* Accent color selector */}
-          <div className="flex items-center gap-2">
-            <FiDroplet className="text-app-muted" size={17} />
+          <div className="relative group flex items-center">
+            <button
+              type="button"
+              title="Choose accent color"
+              aria-label="Choose accent color"
+              className="rounded-lg p-2 text-app-muted transition hover:bg-surface-muted hover:text-accent"
+            >
+              <FiDroplet size={19} />
+            </button>
 
-            {accents.map((item) => (
-              <button
-                key={item.value}
-                type="button"
-                title={`${item.name} accent`}
-                aria-label={`Select ${item.name} accent`}
-                aria-pressed={accent === item.value}
-                onClick={() => setAccent(item.value)}
-                className={`h-5 w-5 rounded-full transition ${
-                  accent === item.value
-                    ? "ring-2 ring-accent ring-offset-2 ring-offset-surface"
-                    : "hover:scale-110"
-                }`}
-                style={{ backgroundColor: item.color }}
-              />
-            ))}
+            {/* Color options */}
+            <div className="absolute right-0 top-full z-50 hidden pt-3 group-hover:block group-focus-within:block">
+              <div className="flex items-center gap-3 rounded-xl border border-app-border bg-surface p-3 shadow-lg">
+                {accents.map((item) => (
+                  <button
+                    key={item.value}
+                    type="button"
+                    title={item.name}
+                    aria-label={`Select ${item.name} accent`}
+                    aria-pressed={accent === item.value}
+                    onClick={() => setAccent(item.value)}
+                    className={`h-6 w-6 rounded-full transition hover:scale-125 ${
+                      accent === item.value
+                        ? "ring-2 ring-accent ring-offset-2 ring-offset-surface"
+                        : ""
+                    }`}
+                    style={{ backgroundColor: item.color }}
+                  />
+                ))}
+              </div>
+            </div>
           </div>
 
           {/* Theme toggle */}

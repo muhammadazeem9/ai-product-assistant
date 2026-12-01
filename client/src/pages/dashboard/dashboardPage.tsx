@@ -63,10 +63,10 @@ function DashboardPage() {
     <div className="space-y-8">
       {/* Page heading */}
       <div>
-        <h1 className="text-2xl font-bold tracking-tight text-slate-900">
+        <h1 className="text-2xl font-bold tracking-tight text-app-text">
           Overview
         </h1>
-        <p className="mt-1 text-sm text-slate-500">
+        <p className="mt-1 text-sm text-app-muted">
           Monitor your stores and AI-powered product content.
         </p>
       </div>
@@ -79,56 +79,56 @@ function DashboardPage() {
           return (
             <div
               key={stat.title}
-              className="rounded-xl border border-slate-200 bg-white p-5"
+              className="rounded-xl border border-app-border bg-surface p-5 transition-colors"
             >
               <div className="flex items-center justify-between">
-                <p className="text-sm font-medium text-slate-500">
+                <p className="text-sm font-medium text-app-muted">
                   {stat.title}
                 </p>
 
-                <div className="rounded-lg bg-blue-50 p-2 text-blue-600">
+                <div className="rounded-lg bg-accent-soft p-2 text-accent">
                   <Icon size={19} />
                 </div>
               </div>
 
-              <h2 className="mt-4 text-3xl font-bold text-slate-900">
+              <h2 className="mt-4 text-3xl font-bold text-app-text">
                 {stat.value}
               </h2>
 
-              <p className="mt-1 text-xs text-slate-500">{stat.description}</p>
+              <p className="mt-1 text-xs text-app-muted">{stat.description}</p>
             </div>
           );
         })}
       </div>
 
       {/* Recent activity */}
-      <section className="overflow-hidden rounded-xl border border-slate-200 bg-white">
-        <div className="flex items-center justify-between border-b border-slate-200 px-6 py-5">
+      <section className="overflow-hidden rounded-xl border border-app-border bg-surface">
+        <div className="flex items-center justify-between border-b border-app-border px-6 py-5">
           <div>
-            <h2 className="font-semibold text-slate-900">Recent Activity</h2>
-            <p className="mt-1 text-sm text-slate-500">
+            <h2 className="font-semibold text-app-text">Recent Activity</h2>
+            <p className="mt-1 text-sm text-app-muted">
               Your latest product content operations.
             </p>
           </div>
 
-          <button className="flex items-center gap-2 text-sm font-medium text-blue-600 hover:text-blue-700">
+          <button className="flex items-center gap-2 text-sm font-medium text-accent transition hover:text-accent-hover">
             View all
             <FiArrowUpRight size={16} />
           </button>
         </div>
 
-        <div className="divide-y divide-slate-100">
+        <div className="divide-y divide-app-border">
           {activities.map((activity) => (
             <div
               key={activity.product}
-              className="flex flex-col gap-3 px-6 py-5 sm:flex-row sm:items-center sm:justify-between"
+              className="flex flex-col gap-3 px-6 py-5 transition-colors hover:bg-surface-muted sm:flex-row sm:items-center sm:justify-between"
             >
               <div>
-                <h3 className="text-sm font-medium text-slate-900">
+                <h3 className="text-sm font-medium text-app-text">
                   {activity.product}
                 </h3>
 
-                <p className="mt-1 text-xs text-slate-500">
+                <p className="mt-1 text-xs text-app-muted">
                   {activity.store} · {activity.action}
                 </p>
               </div>
@@ -149,7 +149,7 @@ function DashboardPage() {
                   {activity.status}
                 </span>
 
-                <span className="text-xs text-slate-400">{activity.time}</span>
+                <span className="text-xs text-app-muted">{activity.time}</span>
               </div>
             </div>
           ))}
@@ -157,17 +157,17 @@ function DashboardPage() {
       </section>
 
       {/* Getting started */}
-      <section className="rounded-xl border border-blue-100 bg-blue-50/60 p-6">
+      <section className="rounded-xl border border-accent/20 bg-accent-soft p-6 transition-colors">
         <div className="flex items-start gap-4">
-          <div className="rounded-lg bg-blue-100 p-3 text-blue-700">
+          <div className="rounded-lg bg-accent/10 p-3 text-accent">
             <FiZap size={22} />
           </div>
 
           <div>
-            <h2 className="font-semibold text-slate-900">
+            <h2 className="font-semibold text-app-text">
               Ready to optimize your products?
             </h2>
-            <p className="mt-1 text-sm text-slate-600">
+            <p className="mt-1 text-sm text-app-muted">
               Connect your e-commerce store to start generating
               platform-specific product content with AI.
             </p>

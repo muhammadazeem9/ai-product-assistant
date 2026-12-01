@@ -50,11 +50,11 @@
   --accent-soft: #eff6ff;
 }
 
-/* Violet */
-:root[data-accent="violet"] {
-  --accent: #7c3aed;
-  --accent-hover: #6d28d9;
-  --accent-soft: #f5f3ff;
+/* Purple */
+:root[data-accent="purple"] {
+  --accent: #9333ea;
+  --accent-hover: #7e22ce;
+  --accent-soft: #faf5ff;
 }
 
 /* Emerald */
@@ -64,11 +64,11 @@
   --accent-soft: #ecfdf5;
 }
 
-/* Indigo */
-:root[data-accent="indigo"] {
-  --accent: #4f46e5;
-  --accent-hover: #4338ca;
-  --accent-soft: #eef2ff;
+/* Rose */
+:root[data-accent="rose"] {
+  --accent: #e11d48;
+  --accent-hover: #be123c;
+  --accent-soft: #fff1f2;
 }
 
 /* Global defaults */
