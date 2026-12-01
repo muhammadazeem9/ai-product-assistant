@@ -2,18 +2,12 @@ import { Navigate, Route, Routes } from "react-router-dom";
 import DashboardLayout from "./layouts/dashboardLayout";
 import DashboardPage from "./pages/dashboard/dashboardPage";
 import ProductsPage from "./pages/products/productPage";
-
-function LoginPage() {
-  return <h1>Login Page</h1>;
-}
-
-function StoresPage() {
-  return <h1>Store Connections</h1>;
-}
-
-function SettingsPage() {
-  return <h1>Application Settings</h1>;
-}
+import GenerateProductPage from "./pages/products/generateProductPage";
+import ProductEditorPage from "./pages/products/productEditorPage";
+import StoresPage from "./pages/stores/storePage";
+import HistoryPage from "./pages/history/historyPage";
+import SettingsPage from "./pages/settings/settingsPage";
+import LoginPage from "./pages/auth/loginPage";
 
 function App() {
   return (
@@ -25,7 +19,10 @@ function App() {
           <Route path="/" element={<Navigate to="/dashboard" replace />} />
           <Route path="/dashboard" element={<DashboardPage />} />
           <Route path="/products" element={<ProductsPage />} />
+          <Route path="/generate-product" element={<GenerateProductPage />} />
+          <Route path="/products/:id/edit" element={<ProductEditorPage />} />
           <Route path="/stores" element={<StoresPage />} />
+          <Route path="/history" element={<HistoryPage />} />
           <Route path="/settings" element={<SettingsPage />} />
         </Route>
 
