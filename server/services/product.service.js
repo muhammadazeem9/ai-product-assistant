@@ -1,11 +1,31 @@
 import mongoose from "mongoose";
 import Product from "../models/product.model.js";
-import { generateProductDescription } from "./ai-service.js";
+import {
+  generateProductDescription,
+  validateProductInput,
+} from "./ai-service.js";
 import appError from "../utils/appError.js";
 
+// export const createProductDraft = async (productData) => {
+//   const aiContent = await generateProductDescription(productData);
+
+//   const product = await Product.create({
+//     ...productData,
+//     ...aiContent,
+//     status: "draft",
+//   });
+
+//   return product;
+// };
+
 export const createProductDraft = async (productData) => {
+  // Step 1: Validate product information before generating content.
+  await validateProductInput(productData);
+
+  // Step 2: Generate SEO content only for valid product information.
   const aiContent = await generateProductDescription(productData);
 
+  // Step 3: Save the product as a draft.
   const product = await Product.create({
     ...productData,
     ...aiContent,

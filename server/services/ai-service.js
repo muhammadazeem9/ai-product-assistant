@@ -1,53 +1,87 @@
-// import { ai } from "../config/gemini.js";
-
-// export const generateProductDescription = async (product) => {
-//   const { name, category, features } = product;
-
-//   const prompt = `
-// You are an expert e-commerce copywriter.
-
-// Generate a professional product description using the following information.
-
-// Product name: ${name}
-// Category: ${category}
-// Features: ${features.join(", ")}
-
-// Requirements:
-// - Write an engaging product description.
-// - Use professional and natural marketing language.
-// - Use only facts explicitly provided in the product information.
-// - Do not invent product quality, materials, performance, certifications, or specifications.
-// - Do not use unsupported adjectives such as premium or high-quality.
-// - Do not make guarantees or claims that cannot be verified.
-// - If information is missing, simply omit it.
-// - Keep the description between 80 and 120 words.
-// - Avoid repetitive phrases and unnecessary exaggeration.
-// - Return only the description without headings or explanations.
-// `;
-
-//   try {
-//     const response = await ai.models.generateContent({
-//       model: process.env.GEMINI_MODEL,
-//       contents: prompt,
-//     });
-
-//     const description = response.text?.trim();
-
-//     if (!description) {
-//       throw new Error("Gemini returned an empty response");
-//     }
-
-//     return description;
-//   } catch (error) {
-//     console.error("Gemini API Error:", error.message);
-
-//     throw new Error("AI service is temporarily unavailable. Please try again.");
-//   }
-// };
-
 import { ai } from "../config/gemini.js";
 import { aiProductContentSchema } from "../validators/ai-content.validator.js";
 import appError from "../utils/appError.js";
+export const validateProductInput = async (product) => {
+  const { name, category, features = [], additionalInfo = "" } = product;
+
+  const prompt = `
+You are an experienced e-commerce product data quality reviewer.
+
+Evaluate whether the supplied product information is meaningful,
+coherent, and sufficiently informative for generating product content.
+
+PRODUCT INFORMATION:
+Name: ${name}
+Category: ${category}
+Features: ${features.length ? features.join(", ") : "Not provided"}
+Additional information: ${additionalInfo || "Not provided"}
+
+VALIDATION RULES:
+
+1. Reject obvious random words, placeholder names, lorem ipsum,
+   meaningless text, and unrelated information.
+2. Reject product names that appear to be random personal names
+   without any meaningful product context.
+3. Check whether the category reasonably relates to the product.
+4. Check whether the features describe actual product characteristics.
+5. Reject contradictory or incoherent information.
+6. Do not reject unfamiliar brands, new products, technical names,
+   or niche products merely because they are unfamiliar.
+7. Missing optional information alone is not a reason for rejection.
+8. Do not attempt to verify real-world product existence.
+
+Return JSON with exactly these fields:
+
+{
+  "isValid": true,
+  "reason": "Short explanation",
+  "confidence": 0.95
+}
+
+Return isValid=false when the information is clearly meaningless
+or unsuitable for product content generation.
+`;
+
+  try {
+    const response = await ai.models.generateContent({
+      model: process.env.GEMINI_MODEL,
+      contents: prompt,
+      config: {
+        responseMimeType: "application/json",
+      },
+    });
+
+    const result = JSON.parse(response.text);
+
+    if (
+      typeof result.isValid !== "boolean" ||
+      typeof result.reason !== "string" ||
+      typeof result.confidence !== "number"
+    ) {
+      throw new Error("Invalid product quality response");
+    }
+
+    if (!result.isValid && result.confidence >= 0.7) {
+      throw new appError(
+        result.reason || "Please provide meaningful product information.",
+        422,
+      );
+    }
+
+    return result;
+  } catch (error) {
+    if (error instanceof appError) {
+      throw error;
+    }
+
+    console.error("Product quality validation error:", error.message);
+
+    throw new appError(
+      "Unable to validate product information. Please try again.",
+      502,
+    );
+  }
+};
 
 export const generateProductDescription = async (product) => {
   const { name, category, features = [], additionalInfo = "" } = product;
