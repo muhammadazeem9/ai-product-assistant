@@ -7,7 +7,10 @@ import {
   FiZap,
   FiPackage,
   FiInfo,
+  FiRefreshCw,
 } from "react-icons/fi";
+
+import { productService } from "../../services/integrations/productService";
 
 function GenerateProductPage() {
   const navigate = useNavigate();
@@ -16,7 +19,9 @@ function GenerateProductPage() {
   const [category, setCategory] = useState("");
   const [features, setFeatures] = useState<string[]>([""]);
   const [additionalInfo, setAdditionalInfo] = useState("");
-  const [notice, setNotice] = useState("");
+
+  const [isGenerating, setIsGenerating] = useState(false);
+  const [error, setError] = useState("");
 
   const updateFeature = (index: number, value: string) => {
     setFeatures((current) =>
@@ -34,12 +39,59 @@ function GenerateProductPage() {
     setFeatures((current) => current.filter((_, i) => i !== index));
   };
 
-  const handleSubmit = (event: FormEvent<HTMLFormElement>) => {
+  const handleSubmit = async (event: FormEvent<HTMLFormElement>) => {
     event.preventDefault();
 
-    setNotice(
-      "Your form is ready. AI generation will be connected to the backend in the next integration phase.",
+    setError("");
+
+    const cleanedFeatures = features
+      .map((feature) => feature.trim())
+      .filter((feature) => feature.length > 0);
+
+    const invalidFeature = cleanedFeatures.find(
+      (feature) => feature.length > 100,
     );
+
+    if (invalidFeature) {
+      setError("Each product feature must be 100 characters or fewer.");
+      return;
+    }
+
+    setIsGenerating(true);
+
+    try {
+      const product = await productService.generateProduct({
+        name: name.trim(),
+        category: category.trim(),
+        features: cleanedFeatures,
+        additionalInfo: additionalInfo.trim(),
+      });
+
+      navigate(`/products/${product._id}/edit`, {
+        state: {
+          message:
+            "Product content generated successfully. Review your SEO content.",
+        },
+      });
+    } catch (err) {
+      if (typeof err === "object" && err !== null && "response" in err) {
+        const response = (err as { response?: { data?: { message?: string } } })
+          .response;
+
+        setError(
+          response?.data?.message ||
+            "Failed to generate product content. Please try again.",
+        );
+      } else {
+        setError(
+          err instanceof Error
+            ? err.message
+            : "Something went wrong. Please try again.",
+        );
+      }
+    } finally {
+      setIsGenerating(false);
+    }
   };
 
   return (
@@ -49,7 +101,8 @@ function GenerateProductPage() {
         <button
           type="button"
           onClick={() => navigate("/products")}
-          className="mb-5 inline-flex items-center gap-2 text-sm font-medium text-app-muted transition hover:text-accent"
+          disabled={isGenerating}
+          className="mb-5 inline-flex items-center gap-2 text-sm font-medium text-app-muted transition hover:text-accent disabled:opacity-50"
         >
           <FiArrowLeft size={16} />
           Back to products
@@ -106,6 +159,7 @@ function GenerateProductPage() {
                 minLength={2}
                 maxLength={120}
                 required
+                disabled={isGenerating}
                 placeholder="e.g. Wireless Bluetooth Keyboard"
                 className="w-full rounded-lg border border-app-border bg-surface px-4 py-3 text-sm text-app-text outline-none transition placeholder:text-app-muted focus:border-accent focus:ring-2 focus:ring-accent/20"
               />
@@ -131,6 +185,7 @@ function GenerateProductPage() {
                 minLength={2}
                 maxLength={80}
                 required
+                disabled={isGenerating}
                 placeholder="e.g. Electronics, Home & Living, Fashion"
                 className="w-full rounded-lg border border-app-border bg-surface px-4 py-3 text-sm text-app-text outline-none transition placeholder:text-app-muted focus:border-accent focus:ring-2 focus:ring-accent/20"
               />
@@ -169,6 +224,7 @@ function GenerateProductPage() {
                   value={feature}
                   onChange={(event) => updateFeature(index, event.target.value)}
                   maxLength={100}
+                  disabled={isGenerating}
                   placeholder={`Product feature ${index + 1}`}
                   aria-label={`Product feature ${index + 1}`}
                   className="min-w-0 flex-1 rounded-lg border border-app-border bg-surface px-4 py-2.5 text-sm text-app-text outline-none transition placeholder:text-app-muted focus:border-accent focus:ring-2 focus:ring-accent/20"
@@ -177,7 +233,7 @@ function GenerateProductPage() {
                 <button
                   type="button"
                   onClick={() => removeFeature(index)}
-                  disabled={features.length === 1}
+                  disabled={features.length === 1 || isGenerating}
                   aria-label={`Remove feature ${index + 1}`}
                   className="rounded-lg p-2.5 text-app-muted transition hover:bg-red-50 hover:text-red-600 disabled:cursor-not-allowed disabled:opacity-30 dark:hover:bg-red-950/30"
                 >
@@ -189,7 +245,7 @@ function GenerateProductPage() {
             <button
               type="button"
               onClick={addFeature}
-              disabled={features.length >= 20}
+              disabled={features.length >= 20 || isGenerating}
               className="mt-2 inline-flex items-center gap-2 rounded-lg border border-dashed border-app-border px-4 py-2.5 text-sm font-medium text-accent transition hover:border-accent hover:bg-accent-soft disabled:cursor-not-allowed disabled:opacity-40"
             >
               <FiPlus size={16} />
@@ -223,6 +279,7 @@ function GenerateProductPage() {
               onChange={(event) => setAdditionalInfo(event.target.value)}
               maxLength={1000}
               rows={5}
+              disabled={isGenerating}
               placeholder="Describe the target audience, product benefits, materials, use cases, tone of voice, or any other useful information..."
               className="w-full resize-y rounded-lg border border-app-border bg-surface px-4 py-3 text-sm leading-6 text-app-text outline-none transition placeholder:text-app-muted focus:border-accent focus:ring-2 focus:ring-accent/20"
             />
@@ -244,13 +301,13 @@ function GenerateProductPage() {
           </p>
         </div>
 
-        {/* Feedback */}
-        {notice && (
+        {/* Error feedback */}
+        {error && (
           <div
-            role="status"
-            className="rounded-lg border border-amber-500/20 bg-amber-500/10 px-4 py-3 text-sm text-app-text"
+            role="alert"
+            className="rounded-lg border border-red-500/20 bg-red-500/10 px-4 py-3 text-sm text-red-600"
           >
-            {notice}
+            {error}
           </div>
         )}
 
@@ -259,17 +316,28 @@ function GenerateProductPage() {
           <button
             type="button"
             onClick={() => navigate("/products")}
-            className="rounded-lg border border-app-border px-5 py-2.5 text-sm font-medium text-app-text transition hover:bg-surface-muted"
+            disabled={isGenerating}
+            className="rounded-lg border border-app-border px-5 py-2.5 text-sm font-medium text-app-text transition hover:bg-surface-muted disabled:cursor-not-allowed disabled:opacity-50"
           >
             Cancel
           </button>
 
           <button
             type="submit"
-            className="inline-flex items-center justify-center gap-2 rounded-lg bg-accent px-5 py-2.5 text-sm font-medium text-white transition hover:opacity-90"
+            disabled={isGenerating}
+            className="inline-flex items-center justify-center gap-2 rounded-lg bg-accent px-5 py-2.5 text-sm font-medium text-white transition hover:opacity-90 disabled:cursor-not-allowed disabled:opacity-60"
           >
-            <FiZap size={17} />
-            Generate AI Content
+            {isGenerating ? (
+              <>
+                <FiRefreshCw className="animate-spin" size={17} />
+                Generating content...
+              </>
+            ) : (
+              <>
+                <FiZap size={17} />
+                Generate AI Content
+              </>
+            )}
           </button>
         </div>
       </form>

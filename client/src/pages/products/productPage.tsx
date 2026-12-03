@@ -1,4 +1,4 @@
-import { useMemo, useState } from "react";
+import { useEffect, useState } from "react";
 import { useNavigate } from "react-router-dom";
 import {
   FiSearch,
@@ -11,56 +11,12 @@ import {
   FiRefreshCw,
 } from "react-icons/fi";
 
-type ProductStatus = "draft" | "approved" | "rejected";
-
-type Product = {
-  id: number;
-  name: string;
-  sku: string;
-  store: string;
-  platform: "WooCommerce" | "Shopify";
-  status: ProductStatus;
-  updatedAt: string;
-};
-
-const products: Product[] = [
-  {
-    id: 1,
-    name: "Wireless Bluetooth Keyboard",
-    sku: "KB-001",
-    store: "My WooCommerce Store",
-    platform: "WooCommerce",
-    status: "draft",
-    updatedAt: "Nov 28, 2026",
-  },
-  {
-    id: 2,
-    name: "Premium Leather Wallet",
-    sku: "WL-002",
-    store: "My Shopify Store",
-    platform: "Shopify",
-    status: "approved",
-    updatedAt: "Nov 27, 2026",
-  },
-  {
-    id: 3,
-    name: "Smart LED Desk Lamp",
-    sku: "DL-003",
-    store: "My WooCommerce Store",
-    platform: "WooCommerce",
-    status: "rejected",
-    updatedAt: "Nov 26, 2026",
-  },
-  {
-    id: 4,
-    name: "Ergonomic Office Chair",
-    sku: "CH-004",
-    store: "My Shopify Store",
-    platform: "Shopify",
-    status: "approved",
-    updatedAt: "Nov 25, 2026",
-  },
-];
+import {
+  productService,
+  type Product,
+  type ProductStatus,
+  type ProductListData,
+} from "../../services/integrations/productService";
 
 const statusConfig: Record<
   ProductStatus,
@@ -85,29 +41,83 @@ const statusConfig: Record<
   },
 };
 
+const getErrorMessage = (error: unknown): string => {
+  if (typeof error === "object" && error !== null && "response" in error) {
+    const response = (error as { response?: { data?: { message?: string } } })
+      .response;
+
+    if (response?.data?.message) {
+      return response.data.message;
+    }
+  }
+
+  return error instanceof Error
+    ? error.message
+    : "Something went wrong while loading products.";
+};
+
 function ProductsPage() {
+  const [products, setProducts] = useState<Product[]>([]);
   const [search, setSearch] = useState("");
-  const [selectedStore, setSelectedStore] = useState("all");
-  const [selectedStatus, setSelectedStatus] = useState("all");
+  const [retryCount, setRetryCount] = useState(0);
+  const [selectedStatus, setSelectedStatus] = useState<ProductStatus | "all">(
+    "all",
+  );
+
+  const [pagination, setPagination] = useState<
+    ProductListData["pagination"] | null
+  >(null);
+
+  const [isLoading, setIsLoading] = useState(true);
+  const [error, setError] = useState<string | null>(null);
+  const [page, setPage] = useState(1);
+
   const navigate = useNavigate();
 
-  const filteredProducts = useMemo(() => {
-    return products.filter((product) => {
-      const searchTerm = search.trim().toLowerCase();
+  useEffect(() => {
+    let isCancelled = false;
 
-      const matchesSearch =
-        product.name.toLowerCase().includes(searchTerm) ||
-        product.sku.toLowerCase().includes(searchTerm);
+    const fetchProducts = async () => {
+      setIsLoading(true);
+      setError(null);
 
-      const matchesStore =
-        selectedStore === "all" || product.platform === selectedStore;
+      try {
+        const result = await productService.getProducts({
+          page,
+          limit: 10,
+          ...(selectedStatus !== "all" && {
+            status: selectedStatus,
+          }),
+          ...(search.trim() && {
+            search: search.trim(),
+          }),
+        });
 
-      const matchesStatus =
-        selectedStatus === "all" || product.status === selectedStatus;
+        if (!isCancelled) {
+          setProducts(result.products);
+          setPagination(result.pagination);
+        }
+      } catch (err) {
+        if (!isCancelled) {
+          setError(getErrorMessage(err));
+          setProducts([]);
+          setPagination(null);
+        }
+      } finally {
+        if (!isCancelled) {
+          setIsLoading(false);
+        }
+      }
+    };
 
-      return matchesSearch && matchesStore && matchesStatus;
-    });
-  }, [search, selectedStore, selectedStatus]);
+    // Debounce search to avoid an API request on every keystroke.
+    const timeoutId = setTimeout(fetchProducts, 300);
+
+    return () => {
+      isCancelled = true;
+      clearTimeout(timeoutId);
+    };
+  }, [page, search, selectedStatus, retryCount]);
 
   const draftCount = products.filter(
     (product) => product.status === "draft",
@@ -121,13 +131,20 @@ function ProductsPage() {
     (product) => product.status === "rejected",
   ).length;
 
-  const hasActiveFilters =
-    search.trim() !== "" || selectedStore !== "all" || selectedStatus !== "all";
+  const hasActiveFilters = search.trim() !== "" || selectedStatus !== "all";
 
   const resetFilters = () => {
     setSearch("");
-    setSelectedStore("all");
     setSelectedStatus("all");
+    setPage(1);
+  };
+
+  const formatDate = (date: string) => {
+    return new Date(date).toLocaleDateString("en-US", {
+      month: "short",
+      day: "numeric",
+      year: "numeric",
+    });
   };
 
   return (
@@ -146,7 +163,7 @@ function ProductsPage() {
         <div className="flex items-center gap-2 rounded-lg border border-app-border bg-surface px-4 py-2.5">
           <FiPackage size={17} className="text-accent" />
           <span className="text-sm font-medium text-app-text">
-            {products.length} Products
+            {pagination?.totalProducts ?? 0} Products
           </span>
         </div>
       </section>
@@ -159,9 +176,7 @@ function ProductsPage() {
             <span className="text-sm font-medium">Pending Review</span>
           </div>
           <p className="mt-3 text-2xl font-bold text-app-text">{draftCount}</p>
-          <p className="mt-1 text-xs text-app-muted">
-            Products awaiting approval
-          </p>
+          <p className="mt-1 text-xs text-app-muted">On this page</p>
         </div>
 
         <div className="rounded-xl border border-app-border bg-surface p-5">
@@ -172,9 +187,7 @@ function ProductsPage() {
           <p className="mt-3 text-2xl font-bold text-app-text">
             {approvedCount}
           </p>
-          <p className="mt-1 text-xs text-app-muted">
-            Approved product content
-          </p>
+          <p className="mt-1 text-xs text-app-muted">On this page</p>
         </div>
 
         <div className="rounded-xl border border-app-border bg-surface p-5">
@@ -185,9 +198,7 @@ function ProductsPage() {
           <p className="mt-3 text-2xl font-bold text-app-text">
             {rejectedCount}
           </p>
-          <p className="mt-1 text-xs text-app-muted">
-            Products needing changes
-          </p>
+          <p className="mt-1 text-xs text-app-muted">On this page</p>
         </div>
       </section>
 
@@ -214,7 +225,7 @@ function ProductsPage() {
             )}
           </div>
 
-          <div className="grid gap-3 lg:grid-cols-[1fr_200px_200px]">
+          <div className="grid gap-3 lg:grid-cols-[1fr_200px]">
             {/* Search */}
             <div className="relative">
               <FiSearch
@@ -224,28 +235,23 @@ function ProductsPage() {
 
               <input
                 type="search"
-                placeholder="Search by product name or SKU..."
+                placeholder="Search by product name or category..."
                 value={search}
-                onChange={(event) => setSearch(event.target.value)}
+                onChange={(event) => {
+                  setSearch(event.target.value);
+                  setPage(1);
+                }}
                 className="w-full rounded-lg border border-app-border bg-surface px-4 py-2.5 pl-10 text-sm text-app-text outline-none transition placeholder:text-app-muted focus:border-accent focus:ring-2 focus:ring-accent/20"
               />
             </div>
 
-            {/* Store filter */}
-            <select
-              value={selectedStore}
-              onChange={(event) => setSelectedStore(event.target.value)}
-              className="rounded-lg border border-app-border bg-surface px-3 py-2.5 text-sm text-app-text outline-none transition focus:border-accent focus:ring-2 focus:ring-accent/20"
-            >
-              <option value="all">All stores</option>
-              <option value="WooCommerce">WooCommerce</option>
-              <option value="Shopify">Shopify</option>
-            </select>
-
             {/* Status filter */}
             <select
               value={selectedStatus}
-              onChange={(event) => setSelectedStatus(event.target.value)}
+              onChange={(event) => {
+                setSelectedStatus(event.target.value as ProductStatus | "all");
+                setPage(1);
+              }}
               className="rounded-lg border border-app-border bg-surface px-3 py-2.5 text-sm text-app-text outline-none transition focus:border-accent focus:ring-2 focus:ring-accent/20"
             >
               <option value="all">All statuses</option>
@@ -259,9 +265,9 @@ function ProductsPage() {
             <p className="text-xs text-app-muted">
               Showing{" "}
               <span className="font-semibold text-app-text">
-                {filteredProducts.length}
+                {products.length}
               </span>{" "}
-              of {products.length} products
+              of {pagination?.totalProducts ?? 0} products
             </p>
 
             <div className="flex items-center gap-1.5 text-xs text-app-muted">
@@ -277,22 +283,21 @@ function ProductsPage() {
             <thead className="bg-surface-muted text-xs uppercase tracking-wider text-app-muted">
               <tr>
                 <th className="px-6 py-4 font-semibold">Product</th>
-                <th className="px-6 py-4 font-semibold">Store</th>
+                <th className="px-6 py-4 font-semibold">Category</th>
                 <th className="px-6 py-4 font-semibold">AI Status</th>
                 <th className="px-6 py-4 font-semibold">Last Updated</th>
-                <th className="px-6 py-4 font-semibold">Platform</th>
                 <th className="px-6 py-4 font-semibold">Edit</th>
               </tr>
             </thead>
 
             <tbody className="divide-y divide-app-border">
-              {filteredProducts.map((product) => {
+              {products.map((product) => {
                 const status = statusConfig[product.status];
                 const StatusIcon = status.icon;
 
                 return (
                   <tr
-                    key={product.id}
+                    key={product._id}
                     className="transition-colors hover:bg-surface-muted"
                   >
                     <td className="px-6 py-4">
@@ -306,14 +311,14 @@ function ProductsPage() {
                             {product.name}
                           </p>
                           <p className="mt-1 text-xs text-app-muted">
-                            SKU: {product.sku}
+                            ID: {product._id.slice(-8)}
                           </p>
                         </div>
                       </div>
                     </td>
 
                     <td className="px-6 py-4 text-sm text-app-muted">
-                      {product.store}
+                      {product.category}
                     </td>
 
                     <td className="px-6 py-4">
@@ -326,18 +331,15 @@ function ProductsPage() {
                     </td>
 
                     <td className="px-6 py-4 text-sm text-app-muted">
-                      {product.updatedAt}
+                      {formatDate(product.updatedAt)}
                     </td>
 
                     <td className="px-6 py-4">
-                      <span className="text-sm text-app-muted">
-                        {product.platform}
-                      </span>
-                    </td>
-                    <td className="px-6 py-4">
                       <button
                         type="button"
-                        onClick={() => navigate(`/products/${product.id}/edit`)}
+                        onClick={() =>
+                          navigate(`/products/${product._id}/edit`)
+                        }
                         className="text-sm font-medium text-primary hover:underline"
                       >
                         Edit
@@ -347,8 +349,38 @@ function ProductsPage() {
                 );
               })}
 
+              {/* Loading state */}
+              {isLoading && (
+                <tr>
+                  <td colSpan={5} className="px-6 py-16 text-center">
+                    <div className="flex items-center justify-center gap-2 text-sm text-app-muted">
+                      <FiRefreshCw className="animate-spin" size={17} />
+                      Loading products...
+                    </div>
+                  </td>
+                </tr>
+              )}
+
+              {/* Error state */}
+              {!isLoading && error && (
+                <tr>
+                  <td colSpan={5} className="px-6 py-16 text-center">
+                    <p className="text-sm font-semibold text-red-600">
+                      Failed to load products
+                    </p>
+                    <p className="mt-2 text-xs text-app-muted">{error}</p>
+                    <button
+                      onClick={() => setRetryCount((current) => current + 1)}
+                      className="mt-4 text-sm font-medium text-accent hover:underline"
+                    >
+                      Try again
+                    </button>
+                  </td>
+                </tr>
+              )}
+
               {/* Empty state */}
-              {filteredProducts.length === 0 && (
+              {!isLoading && !error && products.length === 0 && (
                 <tr>
                   <td colSpan={5} className="px-6 py-16 text-center">
                     <div className="mx-auto mb-3 flex h-12 w-12 items-center justify-center rounded-full bg-accent-soft text-accent">
@@ -382,6 +414,33 @@ function ProductsPage() {
             </tbody>
           </table>
         </div>
+
+        {/* Pagination */}
+        {!isLoading && !error && pagination && pagination.totalPages > 1 && (
+          <div className="flex items-center justify-between border-t border-app-border px-5 py-4">
+            <p className="text-xs text-app-muted">
+              Page {pagination.currentPage} of {pagination.totalPages}
+            </p>
+
+            <div className="flex gap-2">
+              <button
+                disabled={!pagination.hasPreviousPage}
+                onClick={() => setPage((current) => current - 1)}
+                className="rounded-lg border border-app-border px-3 py-2 text-sm text-app-text disabled:cursor-not-allowed disabled:opacity-40"
+              >
+                Previous
+              </button>
+
+              <button
+                disabled={!pagination.hasNextPage}
+                onClick={() => setPage((current) => current + 1)}
+                className="rounded-lg border border-app-border px-3 py-2 text-sm text-app-text disabled:cursor-not-allowed disabled:opacity-40"
+              >
+                Next
+              </button>
+            </div>
+          </div>
+        )}
       </section>
     </div>
   );

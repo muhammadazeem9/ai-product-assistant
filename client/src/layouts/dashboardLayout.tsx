@@ -1,4 +1,6 @@
-import { NavLink, Outlet } from "react-router-dom";
+import { useState } from "react";
+import { NavLink, Outlet, useNavigate } from "react-router-dom";
+import { useAuth } from "../context/authContext";
 import {
   FiGrid,
   FiPackage,
@@ -23,6 +25,28 @@ const navigation = [
 ];
 
 function DashboardLayout() {
+  const { user, logout } = useAuth();
+  const navigate = useNavigate();
+
+  const [isLoggingOut, setIsLoggingOut] = useState(false);
+  const [logoutError, setLogoutError] = useState("");
+
+  const handleLogout = async () => {
+    try {
+      setIsLoggingOut(true);
+      setLogoutError("");
+
+      await logout();
+
+      navigate("/login", { replace: true });
+    } catch (error) {
+      console.error("Logout failed:", error);
+      setLogoutError("Unable to sign out. Please try again.");
+    } finally {
+      setIsLoggingOut(false);
+    }
+  };
+
   const { theme, accent, toggleTheme, setAccent } = useTheme();
 
   const accents = [
@@ -71,10 +95,21 @@ function DashboardLayout() {
         </div>
 
         <div className="border-t border-app-border p-4">
-          <button className="flex w-full items-center gap-3 rounded-lg px-3 py-2.5 text-sm text-app-muted hover:bg-surface-muted">
-            <FiLogOut size={18} />
-            Sign out
-          </button>
+          <div className="border-t border-app-border p-4">
+            <button
+              type="button"
+              onClick={handleLogout}
+              disabled={isLoggingOut}
+              className="flex w-full items-center gap-3 rounded-lg px-3 py-2.5 text-sm text-app-muted hover:bg-surface-muted disabled:opacity-50"
+            >
+              <FiLogOut size={18} />
+              {isLoggingOut ? "Signing out..." : "Sign out"}
+            </button>
+
+            {logoutError && (
+              <p className="mt-2 px-3 text-xs text-red-500">{logoutError}</p>
+            )}
+          </div>
         </div>
       </aside>
 
@@ -136,7 +171,9 @@ function DashboardLayout() {
             <div className="flex h-9 w-9 items-center justify-center rounded-full bg-accent-soft text-accent">
               <FiUser size={18} />
             </div>
-            <span className="text-sm font-medium text-app-text">Admin</span>
+            <span className="text-sm font-medium text-app-text">
+              {user?.name || user?.email || "Admin"}
+            </span>
           </div>
         </header>
 
