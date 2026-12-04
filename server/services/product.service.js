@@ -6,18 +6,6 @@ import {
 } from "./ai-service.js";
 import appError from "../utils/appError.js";
 
-// export const createProductDraft = async (productData) => {
-//   const aiContent = await generateProductDescription(productData);
-
-//   const product = await Product.create({
-//     ...productData,
-//     ...aiContent,
-//     status: "draft",
-//   });
-
-//   return product;
-// };
-
 export const createProductDraft = async (productData) => {
   // Step 1: Validate product information before generating content.
   await validateProductInput(productData);
