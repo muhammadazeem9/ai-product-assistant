@@ -9,6 +9,7 @@ import {
   FiClock,
   FiXCircle,
   FiRefreshCw,
+  FiPlus,
 } from "react-icons/fi";
 
 import {
@@ -160,11 +161,24 @@ function ProductsPage() {
           </p>
         </div>
 
-        <div className="flex items-center gap-2 rounded-lg border border-app-border bg-surface px-4 py-2.5">
-          <FiPackage size={17} className="text-accent" />
-          <span className="text-sm font-medium text-app-text">
-            {pagination?.totalProducts ?? 0} Products
-          </span>
+        <div className="flex items-center gap-2">
+          <div className="flex items-center gap-2 rounded-lg border border-app-border bg-surface px-4 py-2.5">
+            <FiPackage size={17} className="text-accent" />
+            <span className="text-sm font-medium text-app-text">
+              {pagination?.totalProducts ?? 0} Products
+            </span>
+          </div>
+
+          <button
+            type="button"
+            onClick={() => navigate("/generate-product")}
+            className="flex items-center gap-2 rounded-lg border border-app-border bg-surface px-4 py-2.5"
+          >
+            <FiPlus size={17} className="text-accent" />
+            <span className="text-sm font-medium text-app-text">
+              Add Product
+            </span>
+          </button>
         </div>
       </section>
 
