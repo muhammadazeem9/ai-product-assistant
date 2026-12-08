@@ -5,20 +5,80 @@ import {
   validateProductInput,
 } from "./ai-service.js";
 import appError from "../utils/appError.js";
+import GenerationHistory from "../models/generationHistory.model.js";
+
+// export const createProductDraft = async (productData) => {
+//   // Step 1: Validate product information before generating content.
+//   await validateProductInput(productData);
+
+//   // Step 2: Generate SEO content only for valid product information.
+//   const aiContent = await generateProductDescription(productData);
+
+//   // Step 3: Save the product as a draft.
+//   const product = await Product.create({
+//     ...productData,
+//     ...aiContent,
+//     status: "draft",
+//   });
+
+//   return product;
+// };
 
 export const createProductDraft = async (productData) => {
-  // Step 1: Validate product information before generating content.
-  await validateProductInput(productData);
+  const startedAt = Date.now();
 
-  // Step 2: Generate SEO content only for valid product information.
-  const aiContent = await generateProductDescription(productData);
-
-  // Step 3: Save the product as a draft.
-  const product = await Product.create({
-    ...productData,
-    ...aiContent,
-    status: "draft",
+  // Step 1: Create a history record before starting generation.
+  const history = await GenerationHistory.create({
+    productName: productData.name,
+    category: productData.category,
+    features: productData.features || [],
+    status: "pending",
+    model: process.env.GEMINI_MODEL || "unknown",
   });
+
+  let product;
+
+  try {
+    // Step 2: Validate product information.
+    await validateProductInput(productData);
+
+    // Step 3: Generate SEO content using Gemini.
+    const aiContent = await generateProductDescription(productData);
+
+    // Step 4: Save the generated product as a draft.
+    product = await Product.create({
+      ...productData,
+      ...aiContent,
+      status: "draft",
+    });
+  } catch (error) {
+    // Step 5: Record generation failure.
+    try {
+      await GenerationHistory.findByIdAndUpdate(history._id, {
+        status: "failed",
+        errorMessage: error.message?.slice(0, 500) || "Generation failed",
+        duration: Date.now() - startedAt,
+      });
+    } catch (historyError) {
+      console.error("Failed to update generation history:", historyError);
+    }
+
+    // Preserve the original error for the existing error middleware.
+    throw error;
+  }
+
+  // Step 6: Record successful generation.
+  try {
+    await GenerationHistory.findByIdAndUpdate(history._id, {
+      status: "success",
+      duration: Date.now() - startedAt,
+      product: product._id,
+      errorMessage: null,
+    });
+  } catch (historyError) {
+    // Do not turn a successful product creation into an API failure.
+    console.error("Failed to complete generation history:", historyError);
+  }
 
   return product;
 };

@@ -4,6 +4,7 @@ import authRoutes from "./routes/auth.route.js";
 import dashboardRoutes from "./routes/dashboard.route.js";
 import { notFound } from "./middleware/notfound.middleware.js";
 import { errorHandler } from "./middleware/error.middleware.js";
+import generationHistoryRoutes from "./routes/generationHistory.route.js";
 import cookieParser from "cookie-parser";
 import cors from "cors";
 const app = express();
@@ -27,6 +28,7 @@ app.get("/health", (req, res) => {
 app.use("/api/auth", authRoutes);
 app.use("/api/products", productRoutes);
 app.use("/api/dashboard", dashboardRoutes);
+app.use("/api/generation-history", generationHistoryRoutes);
 
 app.use(notFound);
 app.use(errorHandler);
