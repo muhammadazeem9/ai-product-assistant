@@ -1,6 +1,6 @@
+import { useEffect, useState } from "react";
 import { useNavigate } from "react-router-dom";
 import {
-  FiShoppingBag,
   FiPackage,
   FiZap,
   FiClock,
@@ -9,82 +9,162 @@ import {
   FiTrendingUp,
   FiPlus,
   FiActivity,
+  FiRefreshCw,
+  FiXCircle,
 } from "react-icons/fi";
 
-const stats = [
-  {
-    title: "Connected Stores",
-    value: "02",
-    change: "+1 this month",
-    icon: FiShoppingBag,
-  },
-  {
-    title: "Total Products",
-    value: "248",
-    change: "+18 this month",
-    icon: FiPackage,
-  },
-  {
-    title: "AI Generations",
-    value: "128",
-    change: "+24 this week",
-    icon: FiZap,
-  },
-  {
-    title: "Pending Reviews",
-    value: "12",
-    change: "Requires attention",
-    icon: FiClock,
-  },
-];
-
-const weeklyActivity = [
-  { day: "Mon", value: 35 },
-  { day: "Tue", value: 58 },
-  { day: "Wed", value: 42 },
-  { day: "Thu", value: 78 },
-  { day: "Fri", value: 55 },
-  { day: "Sat", value: 90 },
-  { day: "Sun", value: 65 },
-];
-
-const activities = [
-  {
-    id: 1,
-    product: "Wireless Bluetooth Keyboard",
-    store: "WooCommerce Store",
-    action: "AI content generated",
-    time: "10 minutes ago",
-    status: "Pending review",
-  },
-  {
-    id: 2,
-    product: "Premium Leather Wallet",
-    store: "Shopify Store",
-    action: "SEO content updated",
-    time: "2 hours ago",
-    status: "Approved",
-  },
-  {
-    id: 3,
-    product: "Smart LED Desk Lamp",
-    store: "WooCommerce Store",
-    action: "AI content generated",
-    time: "Yesterday",
-    status: "Pending review",
-  },
-  {
-    id: 4,
-    product: "Wireless Gaming Mouse",
-    store: "Shopify Store",
-    action: "Product content approved",
-    time: "Yesterday",
-    status: "Approved",
-  },
-];
+import {
+  dashboardService,
+  type DashboardStats,
+  type DashboardRecentProduct,
+} from "../../services/integrations/dashboardService";
 
 function DashboardPage() {
   const navigate = useNavigate();
+
+  const [stats, setStats] = useState<DashboardStats | null>(null);
+  const [isLoading, setIsLoading] = useState(true);
+  const [error, setError] = useState("");
+  const [retryCount, setRetryCount] = useState(0);
+
+  useEffect(() => {
+    let isMounted = true;
+
+    const fetchDashboardStats = async () => {
+      try {
+        setIsLoading(true);
+        setError("");
+
+        const data = await dashboardService.getStats();
+
+        if (isMounted) {
+          setStats(data);
+        }
+      } catch (err: any) {
+        if (isMounted) {
+          setError(
+            err.response?.data?.message ||
+              "Unable to load dashboard statistics.",
+          );
+        }
+      } finally {
+        if (isMounted) {
+          setIsLoading(false);
+        }
+      }
+    };
+
+    fetchDashboardStats();
+
+    return () => {
+      isMounted = false;
+    };
+  }, [retryCount]);
+
+  const totalProducts = stats?.totalProducts ?? 0;
+  const approvedProducts = stats?.approvedProducts ?? 0;
+  const draftProducts = stats?.draftProducts ?? 0;
+  const rejectedProducts = stats?.rejectedProducts ?? 0;
+
+  const getPercentage = (count: number) => {
+    if (!totalProducts) return 0;
+
+    return Math.round((count / totalProducts) * 100);
+  };
+
+  const statCards = [
+    {
+      title: "Total Products",
+      value: totalProducts,
+      description: "Products in your database",
+      icon: FiPackage,
+    },
+    {
+      title: "Pending Reviews",
+      value: draftProducts,
+      description: "Requires your attention",
+      icon: FiClock,
+    },
+    {
+      title: "Approved Products",
+      value: approvedProducts,
+      description: "Successfully approved",
+      icon: FiCheckCircle,
+    },
+    {
+      title: "Rejected Products",
+      value: rejectedProducts,
+      description: "Rejected products",
+      icon: FiXCircle,
+    },
+  ];
+
+  const weeklyActivity = stats?.weeklyActivity ?? [];
+
+  const maxActivity = Math.max(...weeklyActivity.map((item) => item.count), 1);
+
+  const getProductStatus = (status: DashboardRecentProduct["status"]) => {
+    switch (status) {
+      case "approved":
+        return {
+          label: "Approved",
+          className: "text-emerald-600",
+          icon: FiCheckCircle,
+        };
+
+      case "rejected":
+        return {
+          label: "Rejected",
+          className: "text-red-600",
+          icon: FiXCircle,
+        };
+
+      default:
+        return {
+          label: "Pending review",
+          className: "text-amber-600",
+          icon: FiClock,
+        };
+    }
+  };
+
+  const formatDate = (date: string) => {
+    return new Date(date).toLocaleString(undefined, {
+      dateStyle: "medium",
+      timeStyle: "short",
+    });
+  };
+
+  if (isLoading) {
+    return (
+      <div className="flex min-h-80 items-center justify-center">
+        <div className="text-center">
+          <FiRefreshCw className="mx-auto animate-spin text-accent" size={28} />
+          <p className="mt-3 text-sm text-app-muted">
+            Loading dashboard statistics...
+          </p>
+        </div>
+      </div>
+    );
+  }
+
+  if (error || !stats) {
+    return (
+      <div className="rounded-xl border border-app-border bg-surface p-8 text-center">
+        <p className="font-medium text-app-text">
+          {error || "Dashboard data is unavailable."}
+        </p>
+
+        <button
+          onClick={() => setRetryCount((current) => current + 1)}
+          className="mt-5 inline-flex items-center gap-2 rounded-lg bg-accent px-4 py-2.5 text-sm font-medium text-white transition hover:opacity-90"
+        >
+          <FiRefreshCw size={15} />
+          Retry
+        </button>
+      </div>
+    );
+  }
 
   return (
     <div className="space-y-8">
@@ -95,7 +175,7 @@ function DashboardPage() {
             Dashboard Overview
           </h1>
           <p className="mt-1 text-sm text-app-muted">
-            Track your products, AI generations, and store performance.
+            Track your products, AI generations, and review performance.
           </p>
         </div>
 
@@ -110,7 +190,7 @@ function DashboardPage() {
 
       {/* KPI cards */}
       <section className="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
-        {stats.map((stat) => {
+        {statCards.map((stat) => {
           const Icon = stat.icon;
 
           return (
@@ -135,7 +215,9 @@ function DashboardPage() {
 
                 <div className="mt-2 flex items-center gap-1.5">
                   <FiTrendingUp size={13} className="text-emerald-600" />
-                  <span className="text-xs text-app-muted">{stat.change}</span>
+                  <span className="text-xs text-app-muted">
+                    {stat.description}
+                  </span>
                 </div>
               </div>
             </article>
@@ -145,46 +227,56 @@ function DashboardPage() {
 
       {/* Analytics and summary */}
       <section className="grid gap-5 xl:grid-cols-3">
-        {/* Weekly chart */}
+        {/* Weekly activity chart */}
         <article className="rounded-xl border border-app-border bg-surface p-5 xl:col-span-2">
           <div className="flex flex-wrap items-start justify-between gap-3">
             <div>
               <h2 className="font-semibold text-app-text">
-                AI Generation Activity
+                Product Creation Activity
               </h2>
               <p className="mt-1 text-sm text-app-muted">
-                Your generation activity over the last 7 days.
+                Products created over the last 7 days.
               </p>
             </div>
 
             <div className="flex items-center gap-2 text-xs text-app-muted">
               <span className="h-2.5 w-2.5 rounded-full bg-accent" />
-              Generations
+              Products created
             </div>
           </div>
 
-          <div className="mt-8 flex h-52 items-end justify-between gap-3 border-b border-app-border px-2">
-            {weeklyActivity.map((item) => (
-              <div
-                key={item.day}
-                className="flex h-full flex-1 flex-col items-center justify-end gap-3"
-              >
-                <div className="flex h-full w-full items-end justify-center">
-                  <div
-                    title={`${item.value} generations`}
-                    className="w-full max-w-10 rounded-t-md bg-accent opacity-80 transition-all hover:opacity-100"
-                    style={{ height: `${item.value}%` }}
-                  />
+          {weeklyActivity.length > 0 ? (
+            <div className="mt-8 flex h-52 items-end justify-between gap-3 border-b border-app-border px-2">
+              {weeklyActivity.map((item) => (
+                <div
+                  key={item.date}
+                  className="flex h-full flex-1 flex-col items-center justify-end gap-3"
+                >
+                  <div className="flex h-full w-full items-end justify-center">
+                    <div
+                      title={`${item.count} products`}
+                      className="w-full max-w-10 rounded-t-md bg-accent opacity-80 transition-all hover:opacity-100"
+                      style={{
+                        height: `${
+                          item.count === 0
+                            ? 0
+                            : Math.max((item.count / maxActivity) * 100, 4)
+                        }%`,
+                      }}
+                    />
+                  </div>
+
+                  <span className="pb-2 text-xs text-app-muted">
+                    {item.day}
+                  </span>
                 </div>
-
-                <span className="pb-2 text-xs text-app-muted">{item.day}</span>
-              </div>
-            ))}
-          </div>
-
-          <p className="mt-4 text-xs text-app-muted">
-            Sample analytics data — will be connected to backend statistics.
-          </p>
+              ))}
+            </div>
+          ) : (
+            <p className="py-16 text-center text-sm text-app-muted">
+              No product creation activity available.
+            </p>
+          )}
         </article>
 
         {/* Product summary */}
@@ -199,44 +291,39 @@ function DashboardPage() {
           </p>
 
           <div className="mt-7 space-y-6">
-            <div>
-              <div className="mb-2 flex justify-between text-sm">
-                <span className="text-app-muted">Approved</span>
-                <span className="font-medium text-app-text">186</span>
-              </div>
-              <div className="h-2 overflow-hidden rounded-full bg-surface-muted">
-                <div
-                  className="h-full rounded-full bg-emerald-500"
-                  style={{ width: "75%" }}
-                />
-              </div>
-            </div>
+            {[
+              {
+                label: "Approved",
+                count: approvedProducts,
+                color: "bg-emerald-500",
+              },
+              {
+                label: "Pending review",
+                count: draftProducts,
+                color: "bg-amber-500",
+              },
+              {
+                label: "Rejected",
+                count: rejectedProducts,
+                color: "bg-red-500",
+              },
+            ].map((item) => (
+              <div key={item.label}>
+                <div className="mb-2 flex justify-between text-sm">
+                  <span className="text-app-muted">{item.label}</span>
+                  <span className="font-medium text-app-text">
+                    {item.count} ({getPercentage(item.count)}%)
+                  </span>
+                </div>
 
-            <div>
-              <div className="mb-2 flex justify-between text-sm">
-                <span className="text-app-muted">Pending review</span>
-                <span className="font-medium text-app-text">42</span>
+                <div className="h-2 overflow-hidden rounded-full bg-surface-muted">
+                  <div
+                    className={`h-full rounded-full ${item.color}`}
+                    style={{ width: `${getPercentage(item.count)}%` }}
+                  />
+                </div>
               </div>
-              <div className="h-2 overflow-hidden rounded-full bg-surface-muted">
-                <div
-                  className="h-full rounded-full bg-amber-500"
-                  style={{ width: "17%" }}
-                />
-              </div>
-            </div>
-
-            <div>
-              <div className="mb-2 flex justify-between text-sm">
-                <span className="text-app-muted">Not generated</span>
-                <span className="font-medium text-app-text">20</span>
-              </div>
-              <div className="h-2 overflow-hidden rounded-full bg-surface-muted">
-                <div
-                  className="h-full rounded-full bg-accent"
-                  style={{ width: "8%" }}
-                />
-              </div>
-            </div>
+            ))}
           </div>
 
           <button
@@ -249,13 +336,13 @@ function DashboardPage() {
         </article>
       </section>
 
-      {/* Recent activity */}
+      {/* Recent products */}
       <section className="overflow-hidden rounded-xl border border-app-border bg-surface">
         <div className="flex flex-wrap items-center justify-between gap-3 border-b border-app-border px-5 py-5 sm:px-6">
           <div>
-            <h2 className="font-semibold text-app-text">Recent Activity</h2>
+            <h2 className="font-semibold text-app-text">Recent Products</h2>
             <p className="mt-1 text-sm text-app-muted">
-              Latest product content operations.
+              Your five latest products.
             </p>
           </div>
 
@@ -269,45 +356,47 @@ function DashboardPage() {
         </div>
 
         <div className="divide-y divide-app-border">
-          {activities.map((activity) => {
-            const approved = activity.status === "Approved";
+          {stats.recentProducts.length > 0 ? (
+            stats.recentProducts.map((product) => {
+              const status = getProductStatus(product.status);
+              const StatusIcon = status.icon;
 
-            return (
-              <div
-                key={activity.id}
-                className="flex flex-col gap-3 px-5 py-4 transition-colors hover:bg-surface-muted sm:flex-row sm:items-center sm:justify-between sm:px-6"
-              >
-                <div className="min-w-0">
-                  <h3 className="truncate text-sm font-medium text-app-text">
-                    {activity.product}
-                  </h3>
+              return (
+                <button
+                  key={product._id}
+                  onClick={() => navigate(`/products/${product._id}/edit`)}
+                  className="flex w-full flex-col gap-3 px-5 py-4 text-left transition-colors hover:bg-surface-muted sm:flex-row sm:items-center sm:justify-between sm:px-6"
+                >
+                  <div className="min-w-0">
+                    <h3 className="truncate text-sm font-medium text-app-text">
+                      {product.name}
+                    </h3>
 
-                  <p className="mt-1 text-xs text-app-muted">
-                    {activity.store} · {activity.action}
-                  </p>
-                </div>
+                    <p className="mt-1 text-xs text-app-muted">
+                      {product.category}
+                    </p>
+                  </div>
 
-                <div className="flex flex-wrap items-center gap-4 sm:justify-end">
-                  <span
-                    className={`inline-flex items-center gap-1.5 text-xs font-medium ${
-                      approved ? "text-emerald-600" : "text-amber-600"
-                    }`}
-                  >
-                    {approved ? (
-                      <FiCheckCircle size={14} />
-                    ) : (
-                      <FiClock size={14} />
-                    )}
-                    {activity.status}
-                  </span>
+                  <div className="flex flex-wrap items-center gap-4 sm:justify-end">
+                    <span
+                      className={`inline-flex items-center gap-1.5 text-xs font-medium ${status.className}`}
+                    >
+                      <StatusIcon size={14} />
+                      {status.label}
+                    </span>
 
-                  <span className="text-xs text-app-muted">
-                    {activity.time}
-                  </span>
-                </div>
-              </div>
-            );
-          })}
+                    <span className="text-xs text-app-muted">
+                      {formatDate(product.createdAt)}
+                    </span>
+                  </div>
+                </button>
+              );
+            })
+          ) : (
+            <div className="px-5 py-12 text-center text-sm text-app-muted">
+              No products found. Generate your first product to get started.
+            </div>
+          )}
         </div>
       </section>
 
@@ -330,11 +419,11 @@ function DashboardPage() {
         </div>
 
         <button
-          onClick={() => navigate("/products")}
+          onClick={() => navigate("/generate-product")}
           className="inline-flex shrink-0 items-center justify-center gap-2 rounded-lg bg-accent px-4 py-2.5 text-sm font-medium text-white transition hover:opacity-90"
         >
           <FiPlus size={17} />
-          Get Started
+          Generate Product
         </button>
       </section>
     </div>
