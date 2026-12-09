@@ -2,6 +2,21 @@
 
 /* Map CSS variables to Tailwind utility classes */
 @theme inline {
+  --color-background: var(--app-bg);
+  --color-foreground: var(--app-text);
+
+  --color-card: var(--surface);
+  --color-card-foreground: var(--app-text);
+
+  --color-border: var(--app-border);
+  --color-input: var(--app-border);
+
+  --color-muted: var(--surface-muted);
+  --color-muted-foreground: var(--app-muted);
+
+  --color-primary: var(--accent);
+  --color-primary-foreground: var(--accent-foreground);
+
   --color-app-bg: var(--app-bg);
   --color-surface: var(--surface);
   --color-surface-muted: var(--surface-muted);
