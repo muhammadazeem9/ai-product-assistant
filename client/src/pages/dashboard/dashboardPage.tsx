@@ -18,6 +18,7 @@ import {
   type DashboardStats,
   type DashboardRecentProduct,
 } from "../../services/integrations/dashboardService";
+import GenerationAnalytics from "../../components/dashboard/generationAnalytics";
 
 function DashboardPage() {
   const navigate = useNavigate();
@@ -426,6 +427,7 @@ function DashboardPage() {
           Generate Product
         </button>
       </section>
+      <GenerationAnalytics />
     </div>
   );
 }
